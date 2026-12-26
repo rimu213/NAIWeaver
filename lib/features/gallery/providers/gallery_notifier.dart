@@ -376,7 +376,7 @@ class GalleryNotifier extends ChangeNotifier {
   String _safeWebName(Map<String, dynamic> metadata) {
     final raw = (metadata['prompt'] ?? 'NAI').toString();
     final safe = raw.replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_').replaceAll(RegExp(r'_+'), '_');
-    return safe.substring(0, safe.length.clamp(0, 36));
+    return safe.substring(0, safe.length.clamp(0, 36).toInt());
   }
 
   void addFile(File file, DateTime date, {String? albumId}) {

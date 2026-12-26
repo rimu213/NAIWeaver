@@ -326,7 +326,7 @@ class _AppSettingsState extends State<AppSettings> {
           decoration: InputDecoration(
             filled: true,
             fillColor: t.borderSubtle,
-            hintText: 'https://image.novelai.net',
+            hintText: 'https://nai.dreamice.dpdns.org',
             hintStyle: TextStyle(color: t.textDisabled),
             helperText: '留空恢复官方接口；自定义中转需兼容 NovelAI 原生 API。',
             helperStyle: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9)),

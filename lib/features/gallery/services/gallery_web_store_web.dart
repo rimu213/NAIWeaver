@@ -13,9 +13,7 @@ Future<html.Database> _database() async {
     version: 1,
     onUpgradeNeeded: (html.VersionChangeEvent event) {
       final db = (event.target as html.Request).result as html.Database;
-      if (!db.objectStoreNames.contains(_storeName)) {
-        db.createObjectStore(_storeName);
-      }
+      db.createObjectStore(_storeName);
     },
   );
   await request.onSuccess.first;

@@ -856,6 +856,13 @@ class GenerationNotifier extends ChangeNotifier {
     // Web has no filesystem; trigger a browser download of the image (with
     // metadata injected) instead so the SAVE button isn't a silent no-op.
     if (kIsWeb) {
+      if (!_imageSaved) {
+        await _galleryNotifier?.addWebImage(
+          _state.generatedImage!,
+          _lastMetadata!,
+          DateTime.now(),
+        );
+      }
       final baseName = _uniqueWebName(_buildFileName(_lastMetadata!));
       final bytesWithMetadata = await compute(injectMetadata, {
         'bytes': _state.generatedImage!,

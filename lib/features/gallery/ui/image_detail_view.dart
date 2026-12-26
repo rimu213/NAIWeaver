@@ -383,7 +383,9 @@ class _ImageDetailViewState extends State<ImageDetailView>
       } else if (kIsWeb) {
         var bytes = await item.readAsBytes();
         if (prefs.stripMetadataOnExport) bytes = stripMetadata(bytes);
-        downloadBytes(bytes, fileName);
+        if (!downloadBytes(bytes, fileName)) {
+          throw StateError('Browser download could not be started');
+        }
         if (mounted) {
           showAppSnackBar(context, context.l.gallerySavedTo(fileName), color: t.accent);
         }

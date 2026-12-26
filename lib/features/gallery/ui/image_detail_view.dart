@@ -194,10 +194,10 @@ class _ImageDetailViewState extends State<ImageDetailView>
     final gallery = Provider.of<GalleryNotifier>(context, listen: false);
     final items = gallery.activeItems;
     if (index + 1 < items.length) {
-      precacheImage(FileImage(items[index + 1].file), context).catchError((_) {});
+      precacheImage(items[index + 1].imageProvider, context).catchError((_) {});
     }
     if (index - 1 >= 0) {
-      precacheImage(FileImage(items[index - 1].file), context).catchError((_) {});
+      precacheImage(items[index - 1].imageProvider, context).catchError((_) {});
     }
   }
 
@@ -379,6 +379,13 @@ class _ImageDetailViewState extends State<ImageDetailView>
         if (mounted) {
           showAppSnackBar(context, context.l.gallerySavedToDevice, color: t.accent);
         }
+      } else if (kIsWeb) {
+        var bytes = await item.readAsBytes();
+        if (prefs.stripMetadataOnExport) bytes = stripMetadata(bytes);
+        downloadBytes(bytes, fileName);
+        if (mounted) {
+          showAppSnackBar(context, context.l.gallerySavedTo(fileName), color: t.accent);
+        }
       } else {
         final result = await FilePicker.platform.saveFile(
           dialogTitle: context.l.galleryExportImageDialog,
@@ -413,7 +420,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
     final gallery = context.read<GalleryNotifier>();
     final t = context.tRead;
 
-    final bytes = await item.file.readAsBytes();
+    final bytes = await item.readAsBytes();
     if (!mounted) return;
 
     final result = await ml.removeBackground(bytes);
@@ -456,7 +463,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
     final ml = context.read<MLNotifier>();
     final gallery = context.read<GalleryNotifier>();
 
-    final bytes = await item.file.readAsBytes();
+    final bytes = await item.readAsBytes();
     if (!mounted) return;
 
     final result = await ml.upscaleImage(bytes);
@@ -501,7 +508,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
     }
     final gallery = context.read<GalleryNotifier>();
 
-    final bytes = await item.file.readAsBytes();
+    final bytes = await item.readAsBytes();
     if (!mounted) return;
 
     final codec = await ui.instantiateImageCodec(bytes);
@@ -585,7 +592,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
     final gallery = context.read<GalleryNotifier>();
     final t = context.tRead;
 
-    final bytes = await item.file.readAsBytes();
+    final bytes = await item.readAsBytes();
     if (!mounted) return;
 
     final codec = await ui.instantiateImageCodec(bytes);
@@ -681,7 +688,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
 
   Future<void> _copyImageToClipboard(GalleryItem item) async {
     try {
-      final bytes = await item.file.readAsBytes();
+      final bytes = await item.readAsBytes();
 
       if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         final name = p.basenameWithoutExtension(item.file.path);
@@ -767,8 +774,8 @@ class _ImageDetailViewState extends State<ImageDetailView>
                         onInteractionStart: _onInteractionStart,
                         onInteractionEnd: (_) => _onInteractionEnd(zoomController),
                         child: Center(
-                          child: Image.file(
-                            pageItem.file,
+                          child: Image(
+                            image: pageItem.imageProvider,
                             fit: BoxFit.contain,
                             // Corrupted files must show a placeholder rather
                             // than surface a decode error (issue #24).
@@ -1074,7 +1081,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     color: t.accentEdit,
                                     mobile: mobile,
                                     onTap: () async {
-                                      final bytes = await item.file.readAsBytes();
+                                      final bytes = await item.readAsBytes();
                                       if (!context.mounted) return;
                                       String? prompt;
                                       String? negativePrompt;
@@ -1115,7 +1122,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     color: t.accent,
                                     mobile: mobile,
                                     onTap: () async {
-                                      final bytes = await item.file.readAsBytes();
+                                      final bytes = await item.readAsBytes();
                                       if (!context.mounted) return;
                                       context.read<EnhanceNotifier>().setSourceImage(bytes);
                                       Navigator.pop(context);
@@ -1131,7 +1138,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     color: t.accent,
                                     mobile: mobile,
                                     onTap: () async {
-                                      final bytes = await item.file.readAsBytes();
+                                      final bytes = await item.readAsBytes();
                                       if (!context.mounted) return;
                                       context.read<DirectorToolsNotifier>().setSourceImage(bytes);
                                       Navigator.pop(context);
@@ -1185,7 +1192,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     color: t.accentRefCharacter,
                                     mobile: mobile,
                                     onTap: () async {
-                                      final bytes = await item.file.readAsBytes();
+                                      final bytes = await item.readAsBytes();
                                       if (!context.mounted) return;
                                       await context.read<DirectorRefNotifier>().addReference(bytes);
                                       if (!context.mounted) return;
@@ -1199,7 +1206,7 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     mobile: mobile,
                                     onTap: () async {
                                       try {
-                                        final bytes = await item.file.readAsBytes();
+                                        final bytes = await item.readAsBytes();
                                         if (!context.mounted) return;
                                         await context.read<VibeTransferNotifier>().addVibe(bytes);
                                         if (!context.mounted) return;

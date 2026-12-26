@@ -39,7 +39,17 @@ class NovelAIService {
   /// Configure one NovelAI-compatible host for both image and account routes.
   /// An empty value restores the official split hosts.
   static void configureApiHost(String host) {
-    final value = host.trim().replaceFirst(RegExp(r'/+
+    var value = host.trim();
+    while (value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+    _customHost = value;
+  }
+
+  String _imageUrl(String path) =>
+      '${_customHost.isEmpty ? defaultImageHost : _customHost}$path';
+  String _apiUrl(String path) =>
+      '${_customHost.isEmpty ? defaultApiHost : _customHost}$path';
 
   Map<String, String> _headers({bool json = true}) => {
         'Authorization': 'Bearer $_apiKey',

@@ -13,7 +13,7 @@ Future<html.Database> _database() async {
     version: 1,
     onUpgradeNeeded: (html.VersionChangeEvent event) {
       final db = (event.target as html.Request).result as html.Database;
-      if (!db.objectStoreNames!.contains(_storeName)) {
+      if (!db.objectStoreNames.contains(_storeName)) {
         db.createObjectStore(_storeName);
       }
     },
@@ -37,22 +37,24 @@ Future<void> saveWebGalleryImage({
     'date': date.millisecondsSinceEpoch,
     'metadata': metadata,
   });
+  final completed = tx.onComplete.first;
   final request = store.put(record, name);
   await request.onSuccess.first;
-  await tx.completed;
+  await completed;
   db.close();
 }
 
 Future<List<Map<String, dynamic>>> loadWebGalleryImages() async {
   final db = await _database();
   final tx = db.transaction(_storeName, 'readonly');
+  final completed = tx.onComplete.first;
   final request = tx.objectStore(_storeName).getAll();
   await request.onSuccess.first;
   final values = request.result as List<dynamic>;
   final records = values
       .map((value) => Map<String, dynamic>.from(jsonDecode(value as String) as Map))
       .toList();
-  await tx.completed;
+  await completed;
   db.close();
   records.sort((a, b) => (b['date'] as int).compareTo(a['date'] as int));
   return records;
@@ -61,8 +63,9 @@ Future<List<Map<String, dynamic>>> loadWebGalleryImages() async {
 Future<void> deleteWebGalleryImage(String name) async {
   final db = await _database();
   final tx = db.transaction(_storeName, 'readwrite');
+  final completed = tx.onComplete.first;
   final request = tx.objectStore(_storeName).delete(name);
   await request.onSuccess.first;
-  await tx.completed;
+  await completed;
   db.close();
 }

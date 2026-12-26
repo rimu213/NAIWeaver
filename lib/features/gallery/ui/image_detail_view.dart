@@ -16,6 +16,7 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/web_download.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/timestamp_utils.dart';
 import '../providers/gallery_notifier.dart';

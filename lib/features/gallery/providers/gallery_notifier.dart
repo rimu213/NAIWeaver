@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:path/path.dart' as p;
@@ -9,6 +11,8 @@ import '../../tools/canvas/services/canvas_gallery_service.dart';
 import '../models/gallery_album.dart';
 import '../services/album_service.dart';
 import '../services/gallery_import_service.dart';
+import '../services/gallery_web_store_stub.dart'
+    if (dart.library.html) '../services/gallery_web_store_web.dart' as web_store;
 
 class ImportResult {
   final int total;
@@ -51,9 +55,14 @@ class GalleryItem {
     this.isFavorite = false,
     this.isDemoSafe = false,
     this.hasCanvasState = false,
+    this.webBytes,
   });
 
+  final Uint8List? webBytes;
+
   String get basename => p.basename(file.path);
+  Future<Uint8List> readAsBytes() async => webBytes ?? await file.readAsBytes();
+  ImageProvider get imageProvider => webBytes != null ? MemoryImage(webBytes!) : FileImage(file);
 }
 
 class GalleryNotifier extends ChangeNotifier {
@@ -175,12 +184,34 @@ class GalleryNotifier extends ChangeNotifier {
     notifyListeners();
 
     if (kIsWeb) {
-      // No filesystem on web — gallery starts empty. Generated images
-      // are returned as bytes for browser download instead of being
-      // written to disk.
-      _items = [];
-      _isLoading = false;
-      notifyListeners();
+      try {
+        final records = await web_store.loadWebGalleryImages();
+        _items = records.map((record) {
+          final name = record['name'] as String;
+          final bytes = base64Decode(record['bytes'] as String);
+          final date = DateTime.fromMillisecondsSinceEpoch(record['date'] as int);
+          final metadata = Map<String, dynamic>.from(record['metadata'] as Map? ?? {});
+          final item = GalleryItem(
+            file: File('web_gallery/$name'),
+            date: date,
+            dateAdded: date,
+            fileSize: bytes.length,
+            metadata: metadata.map((key, value) => MapEntry(key, value.toString())),
+            webBytes: bytes,
+          );
+          final settings = metadata;
+          item.prompt = settings['prompt']?.toString() ?? '';
+          return item;
+        }).toList();
+        _applyFavorites();
+        _applyDemoSafe();
+      } catch (e) {
+        debugPrint('Web gallery refresh error: $e');
+        _items = [];
+      } finally {
+        _isLoading = false;
+        notifyListeners();
+      }
       return;
     }
 
@@ -285,7 +316,7 @@ class GalleryNotifier extends ChangeNotifier {
     if (item.metadata != null) return item.metadata;
 
     try {
-      final bytes = await item.file.readAsBytes();
+      final bytes = await item.readAsBytes();
       final metadata = await compute(extractMetadata, bytes);
       item.metadata = metadata;
       return metadata;
@@ -297,7 +328,11 @@ class GalleryNotifier extends ChangeNotifier {
 
   Future<void> deleteItem(GalleryItem item) async {
     try {
-      if (await item.file.exists()) {
+      if (kIsWeb) {
+        await web_store.deleteWebGalleryImage(item.basename);
+        _items.remove(item);
+        notifyListeners();
+      } else if (await item.file.exists()) {
         await item.file.delete();
         await CanvasGalleryService.deleteSidecars(item.file.path);
         _items.remove(item);
@@ -306,6 +341,32 @@ class GalleryNotifier extends ChangeNotifier {
     } catch (e) {
       debugPrint("Error deleting file: $e");
     }
+  }
+
+  Future<void> addWebImage(Uint8List bytes, Map<String, dynamic> metadata, DateTime date, {String? albumId}) async {
+    final name = '${date.millisecondsSinceEpoch}_${_safeWebName(metadata)}.png';
+    await web_store.saveWebGalleryImage(name: name, bytes: bytes, date: date, metadata: metadata);
+    final item = GalleryItem(
+      file: File('web_gallery/$name'),
+      date: date,
+      dateAdded: date,
+      fileSize: bytes.length,
+      metadata: metadata.map((key, value) => MapEntry(key, value.toString())),
+      prompt: metadata['prompt']?.toString() ?? '',
+      webBytes: Uint8List.fromList(bytes),
+    );
+    _items.insert(0, item);
+    final targetAlbum = albumId ?? _prefs.defaultSaveAlbumId;
+    if (targetAlbum != null) _albumService.addToAlbum(targetAlbum, [item.basename]);
+    _applyFavorites();
+    _applyDemoSafe();
+    notifyListeners();
+  }
+
+  String _safeWebName(Map<String, dynamic> metadata) {
+    final raw = (metadata['prompt'] ?? 'NAI').toString();
+    final safe = raw.replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_').replaceAll(RegExp(r'_+'), '_');
+    return safe.substring(0, safe.length.clamp(0, 36));
   }
 
   void addFile(File file, DateTime date, {String? albumId}) {
@@ -481,10 +542,12 @@ class GalleryNotifier extends ChangeNotifier {
   Future<void> deleteItems(List<GalleryItem> items) async {
     for (final item in items) {
       try {
-        if (await item.file.exists()) {
-          await item.file.delete();
+        if (kIsWeb) {
+          await web_store.deleteWebGalleryImage(item.basename);
+        } else {
+          if (await item.file.exists()) await item.file.delete();
+          await CanvasGalleryService.deleteSidecars(item.file.path);
         }
-        await CanvasGalleryService.deleteSidecars(item.file.path);
       } catch (e) {
         debugPrint("Error deleting file: $e");
       }

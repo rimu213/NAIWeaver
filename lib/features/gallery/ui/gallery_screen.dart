@@ -259,7 +259,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
         for (final item in selectedItems) {
           var bytes = await item.readAsBytes();
           bytes = await _maybeStripMetadata(bytes);
-          downloadBytes(bytes, item.basename);
+          if (!downloadBytes(bytes, item.basename)) {
+            throw StateError('Browser download could not be started for ${item.basename}');
+          }
         }
         if (mounted) {
           showAppSnackBar(context, context.l.galleryExportedToFolder(selectedItems.length, 'browser downloads'), color: t.accent);

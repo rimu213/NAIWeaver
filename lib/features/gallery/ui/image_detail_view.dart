@@ -1066,7 +1066,9 @@ class _ImageDetailViewState extends State<ImageDetailView>
                                     mobile: mobile,
                                     onTap: () async {
                                       final notifier = context.read<GenerationNotifier>();
-                                      final result = await notifier.parseImageMetadata(item.file);
+                                      final result = kIsWeb
+                                          ? await notifier.parseImageMetadataBytes(await item.readAsBytes())
+                                          : await notifier.parseImageMetadata(item.file);
                                       if (!context.mounted) return;
                                       final categories = await showImportMetadataDialog(context, result: result);
                                       if (categories == null || !context.mounted) return;

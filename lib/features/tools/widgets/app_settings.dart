@@ -310,7 +310,6 @@ class _AppSettingsState extends State<AppSettings> {
   }
 
   Widget _buildApiHostField(GenerationNotifier notifier, VisionTokens t) {
-    final t = context.t;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -341,7 +340,6 @@ class _AppSettingsState extends State<AppSettings> {
             ),
           ),
           onSubmitted: (value) => notifier.updateApiHost(value),
-          onChanged: (value) => notifier.updateApiHost(value),
         ),
       ],
     );

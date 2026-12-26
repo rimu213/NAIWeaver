@@ -108,7 +108,12 @@ class PreferencesService {
       _prefs.getString(_keyApiHost) ?? 'https://nai.dreamice.dpdns.org';
 
   Future<void> setApiHost(String value) async {
-    final normalized = value.trim().replaceFirst(RegExp(r'/+
+    var normalized = value.trim();
+    while (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    await _prefs.setString(_keyApiHost, normalized);
+  }
 
   bool get autoSaveImages => _prefs.getBool(_keyAutoSave) ?? true;
 

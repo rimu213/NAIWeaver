@@ -344,16 +344,26 @@ class GalleryNotifier extends ChangeNotifier {
   }
 
   Future<void> addWebImage(Uint8List bytes, Map<String, dynamic> metadata, DateTime date, {String? albumId}) async {
-    final name = '${date.millisecondsSinceEpoch}_${_safeWebName(metadata)}.png';
-    await web_store.saveWebGalleryImage(name: name, bytes: bytes, date: date, metadata: metadata);
+    final name = '${date.microsecondsSinceEpoch}_${_safeWebName(metadata)}.png';
+    Uint8List storedBytes;
+    try {
+      storedBytes = await compute(injectMetadata, {
+        'bytes': bytes,
+        'metadata': metadata,
+      });
+    } catch (e) {
+      debugPrint('Web gallery metadata injection failed; keeping original bytes: $e');
+      storedBytes = Uint8List.fromList(bytes);
+    }
+    await web_store.saveWebGalleryImage(name: name, bytes: storedBytes, date: date, metadata: metadata);
     final item = GalleryItem(
       file: File('web_gallery/$name'),
       date: date,
       dateAdded: date,
-      fileSize: bytes.length,
+      fileSize: storedBytes.length,
       metadata: metadata.map((key, value) => MapEntry(key, value.toString())),
       prompt: metadata['prompt']?.toString() ?? '',
-      webBytes: Uint8List.fromList(bytes),
+      webBytes: storedBytes,
     );
     _items.insert(0, item);
     final targetAlbum = albumId ?? _prefs.defaultSaveAlbumId;

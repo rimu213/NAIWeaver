@@ -1327,12 +1327,17 @@ class GenerationNotifier extends ChangeNotifier {
         duplicateImageDetected: isDuplicate,
       );
       if (_state.autoSaveImages) {
-        final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
-        if (savedFile != null) {
-          _galleryNotifier?.addFile(savedFile, DateTime.now());
+        if (kIsWeb) {
+          await _galleryNotifier?.addWebImage(result.imageBytes, result.metadata, DateTime.now());
           _imageSaved = true;
-          _lastSavedBasename = p.basename(savedFile.path);
-          await _autoExportIfEnabled(result.imageBytes);
+        } else {
+          final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
+          if (savedFile != null) {
+            _galleryNotifier?.addFile(savedFile, DateTime.now());
+            _imageSaved = true;
+            _lastSavedBasename = p.basename(savedFile.path);
+            await _autoExportIfEnabled(result.imageBytes);
+          }
         }
       }
     } on UnauthorizedException {

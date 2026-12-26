@@ -415,6 +415,12 @@ class GalleryNotifier extends ChangeNotifier {
 
   /// Save an ML-processed result (BG removal, upscale) to the output directory.
   Future<void> saveMLResult(Uint8List bytes, String filename) async {
+    if (kIsWeb) {
+      final metadata = await compute(extractMetadata, bytes) ?? <String, String>{};
+      metadata['prompt'] ??= filename;
+      await addWebImage(bytes, metadata, DateTime.now());
+      return;
+    }
     final destPath = await _freeOutputPath(filename);
     final file = File(destPath);
     await file.writeAsBytes(bytes);
@@ -430,6 +436,12 @@ class GalleryNotifier extends ChangeNotifier {
         'originalBytes': sourceBytes,
       });
       if (result != null) finalBytes = result;
+    }
+    if (kIsWeb) {
+      final metadata = await compute(extractMetadata, finalBytes) ?? <String, String>{};
+      metadata['prompt'] ??= filename;
+      await addWebImage(finalBytes, metadata, DateTime.now());
+      return;
     }
     final destPath = await _freeOutputPath(filename);
     final file = File(destPath);

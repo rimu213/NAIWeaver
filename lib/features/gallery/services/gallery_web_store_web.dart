@@ -11,7 +11,7 @@ Future<html.Database> _database() async {
   final request = factory.open(
     _databaseName,
     version: 1,
-    onUpgradeNeeded: (html.VersionChangeEvent event) {
+    onUpgradeNeeded: (html.Event event) {
       final db = (event.target as html.Request).result as html.Database;
       db.createObjectStore(_storeName);
     },

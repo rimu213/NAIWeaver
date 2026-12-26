@@ -7,15 +7,35 @@ on:
   pull_request:
     branches:
       - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.6'
           channel: stable
-      - run: flutter pub get
-      - run: flutter build web --release
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web release
+        run: flutter build web --release --base-href /NAIWeaver/
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: naiweaver-web
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14

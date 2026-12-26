@@ -42,6 +42,7 @@ class AppSettings extends StatefulWidget {
 
 class _AppSettingsState extends State<AppSettings> {
   late TextEditingController _apiKeyController;
+  late TextEditingController _apiHostController;
   late TextEditingController _filenamePatternController;
   late TextEditingController _savePathPatternController;
   bool _isObscured = true;
@@ -56,11 +57,13 @@ class _AppSettingsState extends State<AppSettings> {
   void initState() {
     super.initState();
     _apiKeyController = TextEditingController();
+    _apiHostController = TextEditingController();
     final prefs = context.read<PreferencesService>();
     _filenamePatternController =
         TextEditingController(text: prefs.filenamePattern);
     _savePathPatternController =
         TextEditingController(text: prefs.savePathPattern);
+    _apiHostController.text = prefs.apiHost;
     _loadApiKey();
     _loadRemovableVolumes();
   }
@@ -90,6 +93,7 @@ class _AppSettingsState extends State<AppSettings> {
   @override
   void dispose() {
     _apiKeyController.dispose();
+    _apiHostController.dispose();
     _filenamePatternController.dispose();
     _savePathPatternController.dispose();
     super.dispose();
@@ -111,6 +115,8 @@ class _AppSettingsState extends State<AppSettings> {
           _buildHeader(l.settingsApiSettings.toUpperCase(), t),
           const SizedBox(height: 16),
           _buildApiKeyField(notifier, t),
+          const SizedBox(height: 16),
+          _buildApiHostField(notifier, t),
           const SizedBox(height: 32),
           _buildHeader(l.settingsGeneralSettings.toUpperCase(), t),
           const SizedBox(height: 16),
@@ -300,6 +306,44 @@ class _AppSettingsState extends State<AppSettings> {
         letterSpacing: 2,
         fontWeight: FontWeight.bold,
       ),
+    );
+  }
+
+  Widget _buildApiHostField(GenerationNotifier notifier, VisionTokens t) {
+    final t = context.t;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'API HOST / 中转地址',
+          style: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9), letterSpacing: 1),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _apiHostController,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          style: TextStyle(color: t.headerText, fontSize: t.fontSize(12), fontFamily: 'monospace'),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: t.borderSubtle,
+            hintText: 'https://image.novelai.net',
+            hintStyle: TextStyle(color: t.textDisabled),
+            helperText: '留空恢复官方接口；自定义中转需兼容 NovelAI 原生 API。',
+            helperStyle: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: BorderSide(color: t.borderMedium),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: BorderSide(color: t.borderMedium),
+            ),
+          ),
+          onSubmitted: (value) => notifier.updateApiHost(value),
+          onChanged: (value) => notifier.updateApiHost(value),
+        ),
+      ],
     );
   }
 

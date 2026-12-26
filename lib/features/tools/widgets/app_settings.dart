@@ -56,14 +56,13 @@ class _AppSettingsState extends State<AppSettings> {
   @override
   void initState() {
     super.initState();
-    _apiKeyController = TextEditingController();
-    _apiHostController = TextEditingController();
     final prefs = context.read<PreferencesService>();
+    _apiKeyController = TextEditingController();
+    _apiHostController = TextEditingController(text: prefs.apiHost);
     _filenamePatternController =
         TextEditingController(text: prefs.filenamePattern);
     _savePathPatternController =
         TextEditingController(text: prefs.savePathPattern);
-    _apiHostController.text = prefs.apiHost;
     _loadApiKey();
     _loadRemovableVolumes();
   }
@@ -310,13 +309,12 @@ class _AppSettingsState extends State<AppSettings> {
   }
 
   Widget _buildApiHostField(GenerationNotifier notifier, VisionTokens t) {
+    final t = context.t;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'API HOST / 中转地址',
-          style: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9), letterSpacing: 1),
-        ),
+        Text('API HOST / 中转地址',
+            style: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9))),
         const SizedBox(height: 8),
         TextField(
           controller: _apiHostController,
@@ -327,19 +325,10 @@ class _AppSettingsState extends State<AppSettings> {
             filled: true,
             fillColor: t.borderSubtle,
             hintText: 'https://nai.dreamice.dpdns.org',
-            hintStyle: TextStyle(color: t.textDisabled),
-            helperText: '留空恢复官方接口；自定义中转需兼容 NovelAI 原生 API。',
-            helperStyle: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9)),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(4),
-              borderSide: BorderSide(color: t.borderMedium),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(4),
-              borderSide: BorderSide(color: t.borderMedium),
-            ),
+            helperText: '留空恢复 NovelAI 官方接口；中转站需兼容原生 API。',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
           ),
-          onSubmitted: (value) => notifier.updateApiHost(value),
+          onSubmitted: notifier.updateApiHost,
         ),
       ],
     );

@@ -358,6 +358,7 @@ class GenerationNotifier extends ChangeNotifier {
        _outputDir = outputDir,
        _galleryNotifier = galleryNotifier,
        _characterLibrary = characterLibrary {
+    NovelAIService.configureApiHost(_prefs.apiHost);
     _service = _serviceFactory('');
     _wildcardProcessor = WildcardProcessor(wildcardDir: wildcardService.wildcardDir, wildcardService: _wildcardService);
     _presetService = PresetFileService(presetsFilePath: presetsFilePath, stylesFilePath: stylesFilePath);
@@ -575,6 +576,17 @@ class GenerationNotifier extends ChangeNotifier {
     final styles = await _presetService.loadStyles();
     _state = _state.copyWith(presets: presets, styles: styles);
     _syncStyleOverride();
+    notifyListeners();
+  }
+
+  Future<void> updateApiHost(String host) async {
+    await _prefs.setApiHost(host);
+    NovelAIService.configureApiHost(_prefs.apiHost);
+    _service = _serviceFactory(_state.apiKey);
+    _vibeTransferNotifier?.updateService(_service);
+    _directorToolsNotifier?.updateService(_service);
+    _enhanceNotifier?.updateService(_service);
+    _state = _state.copyWith(hasAuthError: false);
     notifyListeners();
   }
 

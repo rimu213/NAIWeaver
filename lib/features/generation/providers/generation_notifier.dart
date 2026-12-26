@@ -358,7 +358,6 @@ class GenerationNotifier extends ChangeNotifier {
        _outputDir = outputDir,
        _galleryNotifier = galleryNotifier,
        _characterLibrary = characterLibrary {
-    NovelAIService.configureApiHost(_prefs.apiHost);
     _service = _serviceFactory('');
     _wildcardProcessor = WildcardProcessor(wildcardDir: wildcardService.wildcardDir, wildcardService: _wildcardService);
     _presetService = PresetFileService(presetsFilePath: presetsFilePath, stylesFilePath: stylesFilePath);
@@ -446,6 +445,7 @@ class GenerationNotifier extends ChangeNotifier {
     );
 
     final apiKey = await _prefs.getApiKey();
+    NovelAIService.configureApiHost(_prefs.apiHost);
     // Per-model steps / guidance: prefs keep it alive with rememberSession
     // off; the session snapshot (restored below) refreshes it when on.
     _render.memory = ModelSettingsMemory.decode(_prefs.modelRenderSettings);
@@ -586,7 +586,6 @@ class GenerationNotifier extends ChangeNotifier {
     _vibeTransferNotifier?.updateService(_service);
     _directorToolsNotifier?.updateService(_service);
     _enhanceNotifier?.updateService(_service);
-    _state = _state.copyWith(hasAuthError: false);
     notifyListeners();
   }
 

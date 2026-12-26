@@ -1306,10 +1306,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
           Image(
             image: item.imageProvider,
             fit: BoxFit.cover,
-            // Cap thumbnail decode size — grid tiles never need full
-            // resolution, and full-res decodes of large PNGs are what made
-            // scrolling big galleries heavy.
-            cacheWidth: 512,
             // A corrupted file (failed generation, interrupted write) must
             // degrade to a placeholder, not error the whole grid (issue #24).
             errorBuilder: (context, error, stackTrace) => Center(

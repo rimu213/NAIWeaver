@@ -1591,6 +1591,14 @@ class GenerationNotifier extends ChangeNotifier {
     );
   }
 
+  Future<MetadataImportResult> parseImageMetadataBytes(Uint8List bytes) async {
+    return _metadataImportService.parseImageMetadataBytes(
+      bytes,
+      smartStyleImport: _prefs.smartStyleImport,
+      availableStyles: _state.styles,
+    );
+  }
+
   /// Apply a parsed metadata result, importing only the selected categories.
   void applyImportedMetadata(MetadataImportResult result, Set<ImportCategory> categories) {
     if (categories.contains(ImportCategory.prompt)) {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/services/styles.dart';

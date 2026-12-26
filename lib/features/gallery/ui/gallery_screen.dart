@@ -216,7 +216,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         }
         int copied = 0;
         for (final item in selectedItems) {
-          var bytes = await item.file.readAsBytes();
+          var bytes = await item.readAsBytes();
           bytes = await _maybeStripMetadata(bytes);
           final name = p.basenameWithoutExtension(item.file.path);
           // The save-subfolder pattern (issue #27) applies to a picked folder
@@ -245,7 +245,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         if (!hasAccess) await Gal.requestAccess();
         int saved = 0;
         for (final item in selectedItems) {
-          var bytes = await item.file.readAsBytes();
+          var bytes = await item.readAsBytes();
           bytes = await _maybeStripMetadata(bytes);
           final name = p.basenameWithoutExtension(item.file.path);
           await Gal.putImageBytes(bytes, name: name, album: album);
@@ -253,6 +253,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
         }
         if (mounted) {
           showAppSnackBar(context, context.l.gallerySavedToDeviceCount(saved, selectedItems.length), color: t.accent);
+        }
+      } else if (kIsWeb) {
+        for (final item in selectedItems) {
+          var bytes = await item.readAsBytes();
+          bytes = await _maybeStripMetadata(bytes);
+          downloadBytes(bytes, item.basename);
+        }
+        if (mounted) {
+          showAppSnackBar(context, context.l.galleryExportedToFolder(selectedItems.length, 'browser downloads'), color: t.accent);
         }
       } else {
         final dirPath = await FilePicker.platform.getDirectoryPath(
@@ -263,7 +272,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         int copied = 0;
         for (final item in selectedItems) {
           final dest = p.join(dirPath, item.basename);
-          var bytes = await item.file.readAsBytes();
+          var bytes = await item.readAsBytes();
           bytes = await _maybeStripMetadata(bytes);
           await File(dest).writeAsBytes(bytes);
           copied++;
@@ -304,7 +313,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Future<void> _openSegmentation(GalleryItem item) async {
     _exitSelectionMode();
     final gallery = context.read<GalleryNotifier>();
-    final imageBytes = await item.file.readAsBytes();
+    final imageBytes = await item.readAsBytes();
     if (!mounted) return;
     Navigator.push(
       context,
@@ -339,7 +348,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Future<void> _openInCanvas(GalleryItem item) async {
     _exitSelectionMode();
     final img2imgNotifier = context.read<Img2ImgNotifier>();
-    final imageBytes = await item.file.readAsBytes();
+    final imageBytes = await item.readAsBytes();
     if (!mounted) return;
 
     // Load into img2img which decodes dimensions in isolate
@@ -370,7 +379,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final progress = mounted ? showProgressDialog(context, title: 'REMOVING BACKGROUNDS') : null;
 
     for (final item in selectedItems) {
-      final bytes = await item.file.readAsBytes();
+      final bytes = await item.readAsBytes();
       final result = await ml.removeBackground(bytes);
       if (result != null) {
         final baseName = p.basenameWithoutExtension(item.file.path);
@@ -398,7 +407,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final progress = mounted ? showProgressDialog(context, title: context.l.mlUpscalingImages) : null;
 
     for (final item in selectedItems) {
-      final bytes = await item.file.readAsBytes();
+      final bytes = await item.readAsBytes();
       final result = await ml.upscaleImage(bytes);
       if (result != null) {
         final baseName = p.basenameWithoutExtension(item.file.path);
@@ -431,7 +440,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     for (final item in selectedItems) {
       try {
-        final bytes = await item.file.readAsBytes();
+        final bytes = await item.readAsBytes();
         final codec = await ui.instantiateImageCodec(bytes);
         final frame = await codec.getNextFrame();
         final w = frame.image.width;
@@ -1291,8 +1300,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.file(
-            item.file,
+          Image(
+            image: item.imageProvider,
             fit: BoxFit.cover,
             // Cap thumbnail decode size — grid tiles never need full
             // resolution, and full-res decodes of large PNGs are what made

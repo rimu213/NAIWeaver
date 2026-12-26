@@ -1808,10 +1808,14 @@ class GenerationNotifier extends ChangeNotifier {
 
       // Auto-save the preview as well, so it's in the gallery
       if (_state.autoSaveImages) {
-        final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
-        if (savedFile != null) {
-          _galleryNotifier?.addFile(savedFile, DateTime.now());
-          await _autoExportIfEnabled(result.imageBytes);
+        if (kIsWeb) {
+          await _galleryNotifier?.addWebImage(result.imageBytes, result.metadata, DateTime.now());
+        } else {
+          final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
+          if (savedFile != null) {
+            _galleryNotifier?.addFile(savedFile, DateTime.now());
+            await _autoExportIfEnabled(result.imageBytes);
+          }
         }
       }
 
@@ -1875,15 +1879,20 @@ class GenerationNotifier extends ChangeNotifier {
       // Keep this render's record local throughout both operations.
       String? savedBasename;
       if (_state.autoSaveImages) {
-        final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
-        if (savedFile != null) {
-          savedBasename = p.basename(savedFile.path);
-          _galleryNotifier?.addFile(savedFile, DateTime.now());
-          if (identical(_state.generatedImage, result.imageBytes)) {
-            _imageSaved = true;
-            _lastSavedBasename = savedBasename;
+        if (kIsWeb) {
+          await _galleryNotifier?.addWebImage(result.imageBytes, result.metadata, DateTime.now());
+          if (identical(_state.generatedImage, result.imageBytes)) _imageSaved = true;
+        } else {
+          final savedFile = await _saveToDisk(result.imageBytes, result.metadata);
+          if (savedFile != null) {
+            savedBasename = p.basename(savedFile.path);
+            _galleryNotifier?.addFile(savedFile, DateTime.now());
+            if (identical(_state.generatedImage, result.imageBytes)) {
+              _imageSaved = true;
+              _lastSavedBasename = savedBasename;
+            }
+            await _autoExportIfEnabled(result.imageBytes, metadata: result.metadata);
           }
-          await _autoExportIfEnabled(result.imageBytes, metadata: result.metadata);
         }
       }
 
@@ -2021,12 +2030,19 @@ class GenerationNotifier extends ChangeNotifier {
             debugPrint("Source image save error: $e");
           }
         }
-        final savedFile = await _saveToDisk(finalBytes, metadata, timestamp: timestamp);
-        if (savedFile != null) {
-          _galleryNotifier?.addFile(savedFile, DateTime.now());
+        if (kIsWeb) {
+          await _galleryNotifier?.addWebImage(finalBytes, metadata, DateTime.now());
           _imageSaved = true;
-          _lastSavedBasename = p.basename(savedFile.path);
-          await _autoExportIfEnabled(finalBytes);
+        } else {
+          final savedFile = await _saveToDisk(finalBytes, metadata, timestamp: timestamp);
+          if (savedFile != null) {
+            _galleryNotifier?.addFile(savedFile, DateTime.now());
+            _imageSaved = true;
+            _lastSavedBasename = p.basename(savedFile.path);
+            await _autoExportIfEnabled(finalBytes);
+          }
+        }
+        if (!kIsWeb && srcPath != null) {
           if (srcPath != null) {
             try { await File(srcPath).delete(); } catch (_) {}
           }

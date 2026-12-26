@@ -196,7 +196,6 @@ class GalleryNotifier extends ChangeNotifier {
             date: date,
             dateAdded: date,
             fileSize: bytes.length,
-            metadata: metadata.map((key, value) => MapEntry(key, value.toString())),
             webBytes: bytes,
           );
           final settings = metadata;
@@ -361,7 +360,6 @@ class GalleryNotifier extends ChangeNotifier {
       date: date,
       dateAdded: date,
       fileSize: storedBytes.length,
-      metadata: metadata.map((key, value) => MapEntry(key, value.toString())),
       prompt: metadata['prompt']?.toString() ?? '',
       webBytes: storedBytes,
     );

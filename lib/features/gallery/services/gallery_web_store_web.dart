@@ -9,18 +9,12 @@ Future<idb.Database> _database() async {
   if (!idb.IdbFactory.supported) {
     throw StateError('IndexedDB is unavailable in this browser.');
   }
+  // openCreate is the package's supported helper for opening the database
+  // and ensuring the object store exists. Avoid manually casting the
+  // version-change event target, which is a JS interop wrapper on web.
   final factory = idb.IdbFactory();
-  return factory.open(
-    _databaseName,
-    version: 1,
-    onUpgradeNeeded: (idb.VersionChangeEvent event) {
-      final request = event.target as idb.Request;
-      final db = request.result as idb.Database;
-      if (!db.objectStoreNames!.contains(_storeName)) {
-        db.createObjectStore(_storeName);
-      }
-    },
-  );
+  final result = await factory.openCreate(_databaseName, _storeName);
+  return result.database;
 }
 
 Future<void> saveWebGalleryImage({

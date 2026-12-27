@@ -1,21 +1,21 @@
 import 'dart:convert';
-import 'dart:html' as html;
+import 'package:indexed_db/indexed_db.dart' as idb;
 import 'dart:typed_data';
 
 const String _databaseName = 'naiweaver_gallery';
 const String _storeName = 'images';
 
-Future<html.Database> _database() async {
-  final factory = html.window.indexedDB;
-  if (factory == null) {
+Future<idb.Database> _database() async {
+  if (!idb.IdbFactory.supported) {
     throw StateError('IndexedDB is unavailable in this browser.');
   }
+  final factory = idb.IdbFactory();
   return factory.open(
     _databaseName,
     version: 1,
-    onUpgradeNeeded: (html.VersionChangeEvent event) {
-      final request = event.target as html.Request;
-      final db = request.result as html.Database;
+    onUpgradeNeeded: (idb.VersionChangeEvent event) {
+      final request = event.target as idb.Request;
+      final db = request.result as idb.Database;
       if (!db.objectStoreNames!.contains(_storeName)) {
         db.createObjectStore(_storeName);
       }

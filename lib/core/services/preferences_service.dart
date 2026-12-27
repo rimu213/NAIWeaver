@@ -11,6 +11,7 @@ import 'preferences/security_preferences.dart';
 
 class PreferencesService {
   // — General key constants (remaining after domain split) —
+  static const String _keyApiHost = 'nai_api_host';
   static const String _keyAutoSave = 'nai_auto_save';
   static const String _keyShowDirectorRefShelf = 'show_director_ref_shelf';
   static const String _keyShowVibeTransferShelf = 'show_vibe_transfer_shelf';
@@ -101,6 +102,16 @@ class PreferencesService {
   Future<String> getApiKey() => security.getApiKey();
 
   Future<void> setApiKey(String value) => security.setApiKey(value);
+
+  String get apiHost => _prefs.getString(_keyApiHost) ?? 'https://nai.dreamice.dpdns.org';
+
+  Future<void> setApiHost(String value) async {
+    var normalized = value.trim();
+    while (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    await _prefs.setString(_keyApiHost, normalized);
+  }
 
   bool get autoSaveImages => _prefs.getBool(_keyAutoSave) ?? true;
 

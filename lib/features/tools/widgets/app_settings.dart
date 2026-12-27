@@ -42,6 +42,7 @@ class AppSettings extends StatefulWidget {
 
 class _AppSettingsState extends State<AppSettings> {
   late TextEditingController _apiKeyController;
+  late TextEditingController _apiHostController;
   late TextEditingController _filenamePatternController;
   late TextEditingController _savePathPatternController;
   bool _isObscured = true;
@@ -55,8 +56,9 @@ class _AppSettingsState extends State<AppSettings> {
   @override
   void initState() {
     super.initState();
-    _apiKeyController = TextEditingController();
     final prefs = context.read<PreferencesService>();
+    _apiKeyController = TextEditingController();
+    _apiHostController = TextEditingController(text: prefs.apiHost);
     _filenamePatternController =
         TextEditingController(text: prefs.filenamePattern);
     _savePathPatternController =
@@ -90,6 +92,7 @@ class _AppSettingsState extends State<AppSettings> {
   @override
   void dispose() {
     _apiKeyController.dispose();
+    _apiHostController.dispose();
     _filenamePatternController.dispose();
     _savePathPatternController.dispose();
     super.dispose();
@@ -111,6 +114,8 @@ class _AppSettingsState extends State<AppSettings> {
           _buildHeader(l.settingsApiSettings.toUpperCase(), t),
           const SizedBox(height: 16),
           _buildApiKeyField(notifier, t),
+          const SizedBox(height: 16),
+          _buildApiHostField(notifier, t),
           const SizedBox(height: 32),
           _buildHeader(l.settingsGeneralSettings.toUpperCase(), t),
           const SizedBox(height: 16),
@@ -300,6 +305,31 @@ class _AppSettingsState extends State<AppSettings> {
         letterSpacing: 2,
         fontWeight: FontWeight.bold,
       ),
+    );
+  }
+
+  Widget _buildApiHostField(GenerationNotifier notifier, VisionTokens t) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('API HOST / 中转地址',
+            style: TextStyle(color: t.textTertiary, fontSize: t.fontSize(9))),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _apiHostController,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          style: TextStyle(color: t.headerText, fontSize: t.fontSize(12), fontFamily: 'monospace'),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: t.borderSubtle,
+            hintText: 'https://nai.dreamice.dpdns.org',
+            helperText: '留空恢复 NovelAI 官方接口；中转站需兼容原生 API。',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+          ),
+          onSubmitted: notifier.updateApiHost,
+        ),
+      ],
     );
   }
 

@@ -34,9 +34,20 @@ class NovelAIService {
   /// change if a proxy or self-hosted endpoint is ever supported.
   static const String imageHost = 'https://image.novelai.net';
   static const String apiHost = 'https://api.novelai.net';
+  static String _customHost = '';
 
-  String _imageUrl(String path) => '$imageHost$path';
-  String _apiUrl(String path) => '$apiHost$path';
+  static void configureApiHost(String host) {
+    var value = host.trim();
+    while (value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+    _customHost = value;
+  }
+
+  String _imageUrl(String path) =>
+      '${_customHost.isEmpty ? imageHost : _customHost}$path';
+  String _apiUrl(String path) =>
+      '${_customHost.isEmpty ? apiHost : _customHost}$path';
 
   Map<String, String> _headers({bool json = true}) => {
         'Authorization': 'Bearer $_apiKey',

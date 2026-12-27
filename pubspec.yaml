@@ -65,6 +65,7 @@ dependencies:
   flutter_markdown_plus: ^1.0.3
   markdown: ^7.2.2
   web: ^1.1.1
+  indexed_db: ^1.0.1
   # SAF (Storage Access Framework) for writing exports to a removable SD card
   # on Android. Pinned to the 2.x line (3.x requires AGP 9 / Flutter 3.44+).
   saf_util: ">=2.2.0 <3.0.0"

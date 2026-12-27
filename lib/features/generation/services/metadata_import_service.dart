@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/services/styles.dart';
@@ -174,7 +175,18 @@ class MetadataImportService {
     required bool smartStyleImport,
     List<PromptStyle> availableStyles = const [],
   }) async {
-    final bytes = await file.readAsBytes();
+    return parseImageMetadataBytes(
+      await file.readAsBytes(),
+      smartStyleImport: smartStyleImport,
+      availableStyles: availableStyles,
+    );
+  }
+
+  Future<MetadataImportResult> parseImageMetadataBytes(
+    Uint8List bytes, {
+    required bool smartStyleImport,
+    List<PromptStyle> availableStyles = const [],
+  }) async {
     final metadata = await compute(extractMetadata, bytes);
 
     if (metadata == null || metadata.isEmpty) {

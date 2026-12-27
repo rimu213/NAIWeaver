@@ -342,7 +342,7 @@ class GalleryNotifier extends ChangeNotifier {
     }
   }
 
-  Future<void> addWebImage(Uint8List bytes, Map<String, dynamic> metadata, DateTime date, {String? albumId}) async {
+  Future<String> addWebImage(Uint8List bytes, Map<String, dynamic> metadata, DateTime date, {String? albumId}) async {
     final name = '${date.microsecondsSinceEpoch}_${_safeWebName(metadata)}.png';
     Uint8List storedBytes;
     try {
@@ -369,6 +369,7 @@ class GalleryNotifier extends ChangeNotifier {
     _applyFavorites();
     _applyDemoSafe();
     notifyListeners();
+    return name;
   }
 
   String _safeWebName(Map<String, dynamic> metadata) {
